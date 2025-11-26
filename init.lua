@@ -117,6 +117,7 @@ vim.o.showmode = false
 vim.schedule(function()
   vim.o.clipboard = 'unnamedplus'
 end)
+vim.o.clipboard = 'unnamedplus'
 
 -- Enable break indent
 vim.o.breakindent = true
@@ -459,6 +460,32 @@ require('lazy').setup({
       vim.keymap.set('n', '<leader>sn', function()
         builtin.find_files { cwd = vim.fn.stdpath 'config' }
       end, { desc = '[S]earch [N]eovim files' })
+
+      local function edit_file_from_clipboard()
+        -- Grab the clipboard contents
+        local raw = vim.fn.getreg '+'
+
+        if raw == '' then
+          vim.notify('Clipboard is empty', vim.log.levels.WARN)
+          return
+        end
+
+        -- Remove trailing newline, carriage‑return and any other control chars
+        local path = raw:gsub('[\r\n]+$', '') -- strip trailing CR/LF
+        path = vim.trim(path) -- also trim leading/trailing spaces
+
+        -- If the result is now empty, warn the user
+        if path == '' then
+          vim.notify('Clipboard does not contain a valid path', vim.log.levels.WARN)
+          return
+        end
+
+        -- Open the file; fnameescape protects spaces and special characters
+        vim.api.nvim_command('edit ' .. vim.fn.fnameescape(path))
+      end
+
+      -- Mapping
+      vim.keymap.set('n', '<leader>p', edit_file_from_clipboard, { desc = '[P]aste‑path → edit file', noremap = true, silent = true })
     end,
   },
 
